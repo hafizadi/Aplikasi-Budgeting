@@ -28,7 +28,13 @@ PWA butuh alamat `https`. Cara paling cepat dengan Netlify:
 2. Buka app.netlify.com/drop, lalu seret `budgetin-pwa.zip` (atau folder `pwa`) ke halaman itu.
 3. Salin alamat situs yang diberikan.
 
-**Atau pakai GitHub Pages** dari repositori ini: buka **Settings → Pages**, pilih **Deploy from a branch**, branch `main`, folder `/ (root)`. Setelah beberapa menit aplikasinya ada di `https://hafizadi.github.io/Aplikasi-Budgeting/pwa/`.
+**Atau pakai GitHub Pages** dari repositori ini. Isi folder `pwa` sudah ada di branch `gh-pages`. Buka **Settings → Pages**, pilih **Deploy from a branch**, branch `gh-pages`, folder `/ (root)`, lalu **Save**. Alamatnya `https://hafizadi.github.io/Aplikasi-Budgeting/`.
+
+Setelah mengubah folder `pwa` di `main`, perbarui juga branch `gh-pages`:
+
+```
+git subtree push --prefix pwa origin gh-pages
+```
 
 ## 3. Pasang di HP dan sambungkan
 
