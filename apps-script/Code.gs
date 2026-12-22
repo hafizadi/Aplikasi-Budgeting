@@ -82,10 +82,15 @@ function aman_(v) {
 }
 
 /** setFormula memakai koma; kalau spreadsheet menolaknya, ulangi dengan titik koma. */
+// Locale tertentu (termasuk Indonesia) memisahkan argumen rumus dengan titik koma.
+// Argumen rumus di sini tidak ada yang mengandung koma di dalam teks, jadi aman diganti.
 function setFormula_(range, f) {
-  range.setFormula(f);
+  const locale = range.getSheet().getParent().getSpreadsheetLocale();
+  const titikKoma = f.replace(/,/g, ';');
+  const urutan = /^(in|id)/.test(locale) ? [titikKoma, f] : [f, titikKoma];
+  range.setFormula(urutan[0]);
   SpreadsheetApp.flush();
-  if (range.getDisplayValue() === '#ERROR!') range.setFormula(f.replace(/,/g, ';'));
+  if (String(range.getDisplayValue()).indexOf('#ERROR') === 0) range.setFormula(urutan[1]);
 }
 
 function ss_() {

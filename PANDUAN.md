@@ -64,6 +64,8 @@ Lakukan hal yang sama di HP Navira dengan URL dan kunci yang sama. Di iPhone, sa
 
 - Semua transaksi tersimpan di tab `Transaksi`. Kamu juga boleh mengisi langsung di sana.
 - Kolom Terpakai, Sisa, Saldo, Terkumpul, dan Progress adalah rumus. Jangan diisi manual.
+- **Saldo aktual** adalah isi dompet milik Hafiz dan milik Navira, ditampilkan terpisah.
+- **Saldo tabungan bersama** adalah semua setoran ke target tabungan ditambah isi dompet milik `Bersama` (termasuk `Tunai`). Uang bersama yang disimpan di rekening pribadi tetap terhitung sebagai saldo aktual pemilik rekening.
 - Setoran tabungan adalah transaksi bertipe `Tabungan`, dengan `Kategori` berisi nama target.
 - Patungan dihitung dari transaksi `Bersama`. Pembayarnya dibaca dari pemilik dompet yang dipakai.
 
