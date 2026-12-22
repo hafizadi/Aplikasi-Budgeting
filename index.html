@@ -119,6 +119,12 @@ h1,h2,h3{margin:0;font-family:var(--f-display);font-weight:700;letter-spacing:-.
 .hero{background:var(--hero);color:var(--hero-ink);border-radius:24px;padding:20px;position:relative;overflow:hidden}
 .hero small{color:var(--hero-mute);font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:11.5px}
 .hero .big{font:700 clamp(30px,8vw,42px)/1.1 var(--f-display);letter-spacing:-.02em;margin:6px 0 16px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.duo>div{min-width:0}
+.duo span{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--hero-mute);font-weight:600}
+.duo b,.joint>b{display:block;font:700 clamp(19px,5.2vw,30px)/1.2 var(--f-display);letter-spacing:-.02em;margin-top:2px;white-space:nowrap}
+.joint{border-top:1px solid rgba(255,255,255,.12);margin-top:16px;padding-top:14px}
+.joint>b{margin:4px 0 0;font-size:clamp(26px,7vw,36px)}
 .own{display:flex;height:10px;border-radius:99px;overflow:hidden;gap:3px}
 .own i{display:block;min-width:6px}
 .own-l{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--hero-mute)}
@@ -520,11 +526,15 @@ function paintChrome(){
   paintSync();
 }
 
+function saldoHero(){
+  const ws=wallets(),of=p=>sum(ws.filter(w=>w.pemilik===p),w=>w.saldo);
+  const target=sum(DB.Transaksi.filter(t=>t.Tipe==='Tabungan'),t=>t.Nilai),dompet=of('Bersama');
+  const neg=v=>v<0?' style="color:var(--neg)"':'';
+  return `<section class="hero"><small>Saldo aktual</small><div class="duo">${['Hafiz','Navira'].map(p=>`<div><span>${dotP(p)}${p}</span><b class="num"${neg(of(p))}>${rp(of(p))}</b></div>`).join('')}</div><div class="joint"><small>Saldo tabungan bersama</small><b class="num"${neg(target+dompet)}>${rp(target+dompet)}</b><div class="own-l"><span>Target tabungan <b class="num">${rp(target)}</b></span><span>Dompet Bersama <b class="num">${rp(dompet)}</b></span></div></div></section>`}
 const V={};
 V.beranda=()=>{
-  const l=txOf(S.month,S.who),s=sums(l),ws=wallets(),total=sum(ws,w=>w.saldo);
-  const own=PEOPLE.map(p=>({p,v:Math.max(0,sum(ws.filter(w=>w.pemilik===p),w=>w.saldo))})),ot=sum(own,o=>o.v)||1;
-  const hero=`<section class="hero"><small>Total saldo semua dompet</small><div class="big num">${rp(total)}</div><div class="own" aria-hidden="true">${own.filter(o=>o.v>0).map(o=>`<i style="width:${o.v/ot*100}%;background:${PCOL[o.p]}"></i>`).join('')}</div><div class="own-l">${own.map(o=>`<span>${dotP(o.p)}${o.p} <b class="num">${rp(o.v)}</b></span>`).join('')}</div></section>`;
+  const l=txOf(S.month,S.who),s=sums(l),ws=wallets();
+  const hero=saldoHero();
   const tile=(lab,v,c,ic)=>`<div class="tile"><small><span style="color:${c}">${icon(ic,16)}</span>${lab}</small><b class="num" style="color:${c}">${rp(v)}</b></div>`;
   const tiles=`<div class="tiles">${tile('Pemasukan',s.in,'var(--pos)','down')}${tile('Pengeluaran',s.out,'var(--out)','up')}${tile('Ditabung',s.sav,'var(--bersama)','coins')}${tile('Sisa',s.left,s.left<0?'var(--neg)':'var(--hafiz)','wallet')}</div>`;
   const ex=PEOPLE.map(p=>({p,v:sum(txOf(S.month,p).filter(t=>t.Tipe==='Pengeluaran'),t=>t.Nilai)})),et=sum(ex,e=>e.v);
@@ -574,8 +584,8 @@ function billRow(b,i){return `<div class="row"><span class="ico" style="--c:${i.
 V.tagihan=()=>{const l=DB.Tagihan.map(b=>({b,i:billInfo(b)})).sort((a,b)=>a.i.paid-b.i.paid||a.i.days-b.i.days),tot=sum(l,x=>x.b.Nominal),sisa=sum(l.filter(x=>!x.i.paid),x=>x.b.Nominal);
   return `<div class="page-h"><h1>Tagihan rutin</h1><button class="btn primary sm" data-a="newBill">${icon('plus',16)}Tambah</button></div><div class="stack"><div class="tiles"><div class="tile"><small>Total per bulan</small><b class="num">${rp(tot)}</b></div><div class="tile"><small>Belum dibayar</small><b class="num ${sisa?'warn':'pos'}">${rp(sisa)}</b></div></div><div class="card" style="padding:4px 14px">${l.length?l.map(x=>`<div data-a="editBill" data-id="${esc(x.b.ID)}" style="cursor:pointer">${billRow(x.b,x.i)}</div>`).join(''):empty('Belum ada tagihan','Tambahkan listrik, internet, cicilan, dan langganan.')}</div><p class="muted" style="font-size:13px;margin:0 4px">Tombol Bayar mencatat pengeluaran otomatis dari dompet yang dipilih. Ketuk baris untuk mengubah.</p></div>`};
 
-V.dompet=()=>{const ws=wallets(),tot=sum(ws,w=>w.saldo);
-  return `<div class="page-h"><h1>Dompet</h1><div style="display:flex;gap:8px"><button class="btn sm" data-a="newTransfer">${icon('swap',16)}Transfer</button><button class="btn primary sm" data-a="newWallet">${icon('plus',16)}Dompet</button></div></div><div class="stack"><div class="hero"><small>Total saldo</small><div class="big num">${rp(tot)}</div><div class="own-l" style="margin:0">${PEOPLE.map(p=>`<span>${dotP(p)}${p} <b class="num">${rp(sum(ws.filter(w=>w.pemilik===p),w=>w.saldo))}</b></span>`).join('')}</div></div><div class="grid2">${ws.map(w=>`<button class="card" data-a="editWallet" data-k="${esc(w.nama)}" style="text-align:left"><div style="display:flex;justify-content:space-between;align-items:center"><span class="pill" style="--c:${PCOL[w.pemilik]}">${esc(w.pemilik)}</span>${icon('wallet',20)}</div><div class="t1" style="margin-top:12px">${esc(w.nama)}</div><div class="num" style="font:700 22px var(--f-display);margin-top:2px;${w.saldo<0?'color:var(--neg)':''}">${rp(w.saldo)}</div><div class="t2 num" style="margin-top:6px"><span class="pos">+${short(w.masuk)}</span> masuk · <span>-${short(w.keluar)}</span> keluar</div></button>`).join('')}</div></div>`};
+V.dompet=()=>{const ws=wallets();
+  return `<div class="page-h"><h1>Dompet</h1><div style="display:flex;gap:8px"><button class="btn sm" data-a="newTransfer">${icon('swap',16)}Transfer</button><button class="btn primary sm" data-a="newWallet">${icon('plus',16)}Dompet</button></div></div><div class="stack">${saldoHero()}<div class="grid2">${ws.map(w=>`<button class="card" data-a="editWallet" data-k="${esc(w.nama)}" style="text-align:left"><div style="display:flex;justify-content:space-between;align-items:center"><span class="pill" style="--c:${PCOL[w.pemilik]}">${esc(w.pemilik)}</span>${icon('wallet',20)}</div><div class="t1" style="margin-top:12px">${esc(w.nama)}</div><div class="num" style="font:700 22px var(--f-display);margin-top:2px;${w.saldo<0?'color:var(--neg)':''}">${rp(w.saldo)}</div><div class="t2 num" style="margin-top:6px"><span class="pos">+${short(w.masuk)}</span> masuk · <span>-${short(w.keluar)}</span> keluar</div></button>`).join('')}</div></div>`};
 
 V.utang=()=>{const l=DB.Utang.map(u=>({...u,sisa:u.Nominal-u.Terbayar})).sort((a,b)=>(a.sisa<=0)-(b.sisa<=0)||(a.Tanggal<b.Tanggal?1:-1)),open=l.filter(u=>u.sisa>0);
   return `<div class="page-h"><h1>Utang dan piutang</h1><button class="btn primary sm" data-a="newDebt">${icon('plus',16)}Catat</button></div><div class="stack"><div class="tiles"><div class="tile"><small>Belum lunas</small><b class="num warn">${rp(sum(open,u=>u.sisa))}</b></div><div class="tile"><small>Jumlah catatan</small><b class="num">${open.length} aktif</b></div></div><div class="card" style="padding:4px 14px">${l.length?l.map(u=>`<div class="row" style="align-items:flex-start"><span class="ico" style="--c:${u.sisa<=0?'var(--pos)':'var(--warn)'}">${icon(u.sisa<=0?'check':'users')}</span><span class="grow"><span class="t1" style="display:block;white-space:normal">${esc(u.Berutang)} berutang ke ${esc(u.Berpiutang)}</span><span class="t2">${dshort(u.Tanggal)}${u.Catatan?' · '+esc(u.Catatan):''}</span><span style="display:block;margin:8px 0 4px">${barOf(u.Nominal?u.Terbayar/u.Nominal:0)}</span><span class="t2 num">Terbayar ${rp(u.Terbayar)} dari ${rp(u.Nominal)}</span></span><span style="text-align:right"><span class="amt" style="display:block;${u.sisa<=0?'color:var(--pos)':''}">${u.sisa<=0?'Lunas':rp(u.sisa)}</span><span style="display:flex;gap:6px;margin-top:6px;justify-content:flex-end">${u.sisa>0?`<button class="btn sm primary" data-a="payDebt" data-id="${esc(u.ID)}">Bayar</button>`:''}<button class="btn sm" data-a="editDebt" data-id="${esc(u.ID)}" aria-label="Ubah">${icon('edit',15)}</button></span></span></div>`).join(''):empty('Tidak ada utang','Catat pinjaman antara Hafiz, Navira, atau pihak lain.')}</div></div>`};
