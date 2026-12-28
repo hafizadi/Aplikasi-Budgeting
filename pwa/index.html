@@ -638,9 +638,12 @@ async function copyLink(){
   try{await navigator.clipboard.writeText(shareLink());toast('Link disalin. Kirim hanya ke Hafiz atau Navira')}
   catch(e){toast('Link tidak bisa disalin di peramban ini',true)}
 }
+/* Halaman sambung di Apps Script: login Google, lalu kembali ke sini membawa link sambungan. */
+const CONNECT_URL='';
 function openSettings(pre){
   pre=pre&&pre.url?pre:null;const vu=pre?pre.url:CFG?CFG.url:'',vk=pre?pre.key:CFG?CFG.key:'';
-  const body=`<p class="muted" style="margin:0;font-size:13.5px">${connected()?`Tersambung ke Google Sheet. ${QUEUE.length?QUEUE.length+' perubahan menunggu dikirim.':'Semua perubahan sudah terkirim.'}`:'Tempel link sambungan dari HP yang sudah tersambung, atau isi URL dan kunci rahasia dari Apps Script.'}</p>
+  const body=`<p class="muted" style="margin:0;font-size:13.5px">${connected()?`Tersambung ke Google Sheet. ${QUEUE.length?QUEUE.length+' perubahan menunggu dikirim.':'Semua perubahan sudah terkirim.'}`:'Masuk dengan akun Google yang diundang ke spreadsheet, atau tempel link sambungan di bawah.'}</p>
+  ${!connected()&&CONNECT_URL?`<a class="btn primary block" style="margin:14px 0 4px;text-decoration:none" href="${CONNECT_URL}">Sambungkan dengan Google</a>`:''}
   ${fld('Link sambungan, atau URL berakhiran /exec',textIn('url',vu,'https://script.google.com/macros/s/.../exec','url'))}
   ${fld('Kunci rahasia',textIn('key',vk,'Kosongkan kalau memakai link','password'))}
   ${connected()?`<div class="actions" style="margin-top:12px"><button class="btn" data-a="syncNow">${icon('swap',16)}Sinkronkan</button><button class="btn danger" data-a="disconnect">Putuskan</button></div><button class="btn block" style="margin-top:8px" data-a="copyLink">${icon('users',16)}Salin link untuk HP lain</button>`:''}
@@ -824,7 +827,7 @@ reload().then(()=>{
   if(LINK){
     if(connected()&&CFG.url===LINK.url&&(!LINK.key||CFG.key===LINK.key))return;
     /* Kalau sudah tersambung ke tempat lain, minta persetujuan dulu lewat layar Sambungan. */
-    if(!connected()&&LINK.key)return connect(LINK);
+    if(LINK.key&&(!connected()||CFG.url===LINK.url))return connect(LINK);
     return openSettings(LINK);
   }
   if(wantsNew&&DB&&!$('#layer').innerHTML)openTx()});

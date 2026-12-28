@@ -5,6 +5,9 @@
  * Sekali saja setelah menempel kode ini: pilih fungsi buatKunci lalu klik Jalankan.
  */
 
+const APP_URL = 'https://hafizadi.github.io/Aplikasi-Budgeting/pwa/';
+const API_URL = 'https://script.google.com/macros/s/AKfycby7yWM20MHkf2pL76L2NZBNtnZR9wCqUju4L_KlfhtPGa881PVkMTlEb4DLaGiogLMBSA/exec';
+
 // Kolom kunci tiap tab dan kolom bertipe tanggal.
 const TABS = {
   Transaksi: { key: 'ID', date: ['Tanggal'] },
@@ -44,6 +47,9 @@ const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', '
 
 /** Jalankan dari editor untuk membuat (atau mengganti) kunci rahasia. Lihat hasilnya di log. */
 function buatKunci() {
+  // Fungsi ini juga bisa dipanggil dari halaman sambung, jadi hanya pemilik spreadsheet yang boleh.
+  const pemilik = SpreadsheetApp.getActiveSpreadsheet().getOwner();
+  if (!pemilik || pemilik.getEmail() !== Session.getEffectiveUser().getEmail()) throw new Error('Hanya pemilik spreadsheet');
   const kunci = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').slice(0, 40);
   const props = PropertiesService.getScriptProperties();
   props.setProperty('API_KEY', kunci);
@@ -52,8 +58,39 @@ function buatKunci() {
   Logger.log('Kunci rahasia: ' + kunci);
 }
 
+/**
+ * Halaman sambung. Kode ini dipasang sebagai dua deployment:
+ * - API: jalankan sebagai Saya, akses Siapa saja. Dipakai doPost, dilindungi kunci.
+ * - Halaman sambung: jalankan sebagai Pengguna yang mengakses, akses pemilik Akun Google.
+ * Link berisi kunci hanya keluar untuk orang yang login dan bisa mengedit spreadsheet.
+ */
 function doGet() {
-  return ContentService.createTextOutput('API Navira Hafiz Budgetin aktif.');
+  if (!bolehSambung_()) return ContentService.createTextOutput('API Navira Hafiz Budgetin aktif. Untuk menyambungkan HP, masuk dengan akun Google yang diundang ke spreadsheet.');
+  const props = PropertiesService.getScriptProperties();
+  const link = APP_URL + '#api=' + encodeURIComponent(API_URL) + '&key=' + encodeURIComponent(props.getProperty('API_KEY'));
+  return HtmlService.createHtmlOutput(
+    '<style>body{font:16px/1.5 system-ui,sans-serif;background:#0F1730;color:#EEF1FB;margin:0;padding:48px 24px;text-align:center}' +
+    'a{display:block;max-width:340px;margin:24px auto;padding:16px;border-radius:14px;background:#EEF1FB;color:#0F1730;font-weight:700;text-decoration:none}' +
+    'p{max-width:340px;margin:12px auto;color:#AAB4D4}input{width:100%;max-width:340px;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #34406B;background:#1A2342;color:#EEF1FB}</style>' +
+    '<h2>Navira Hafiz Budgetin</h2><p>Akunmu punya akses. Ketuk tombol ini untuk menyambungkan aplikasi.</p>' +
+    '<a href="' + link.replace(/&/g, '&amp;') + '" target="_top">Sambungkan HP ini</a>' +
+    '<p>iPhone dengan aplikasi yang sudah terpasang: salin link ini, lalu tempel di layar Sambungan.</p>' +
+    '<input readonly onclick="this.select()" value="' + link.replace(/&/g, '&amp;') + '"><p>Jangan bagikan link ini ke orang lain.</p>')
+    .setTitle('Sambungkan Budgetin')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+/** Benar hanya kalau script berjalan sebagai pengunjung yang login, dan pengunjung itu editor spreadsheet. */
+function bolehSambung_() {
+  try {
+    const aktif = Session.getActiveUser().getEmail();
+    if (!aktif || aktif !== Session.getEffectiveUser().getEmail()) return false;
+    if (!API_URL || !PropertiesService.getScriptProperties().getProperty('API_KEY')) return false;
+    ss_().getEditors(); // gagal kalau pengunjung bukan editor
+    return true;
+  } catch (e) {
+    return false;
+  }
 }
 
 function doPost(e) {
