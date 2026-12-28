@@ -1,6 +1,6 @@
 /* Service worker Budgetin: menyimpan kerangka aplikasi agar terbuka tanpa internet.
    Data keuangan tidak disimpan di sini. Permintaan ke Apps Script selalu langsung ke jaringan. */
-const CACHE = 'budgetin-v3';
+const CACHE = 'budgetin-v4';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
