@@ -639,7 +639,7 @@ async function copyLink(){
   catch(e){toast('Link tidak bisa disalin di peramban ini',true)}
 }
 /* Halaman sambung di Apps Script: login Google, lalu kembali ke sini membawa link sambungan. */
-const CONNECT_URL='';
+const CONNECT_URL='https://script.google.com/macros/s/AKfycbzz6zTk2kOX8RXjbmUPJtRKfJa7yktTfQM029U9djBUkBRoK52PUO8ylt5xXQIB9RoP8w/exec';
 function openSettings(pre){
   pre=pre&&pre.url?pre:null;const vu=pre?pre.url:CFG?CFG.url:'',vk=pre?pre.key:CFG?CFG.key:'';
   const body=`<p class="muted" style="margin:0;font-size:13.5px">${connected()?`Tersambung ke Google Sheet. ${QUEUE.length?QUEUE.length+' perubahan menunggu dikirim.':'Semua perubahan sudah terkirim.'}`:'Masuk dengan akun Google yang diundang ke spreadsheet, atau tempel link sambungan di bawah.'}</p>
