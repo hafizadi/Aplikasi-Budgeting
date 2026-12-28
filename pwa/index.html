@@ -631,16 +631,23 @@ function installHint(){
   if(INSTALL)return `<button class="btn block" data-a="install">${icon('down',18)}Pasang aplikasi</button>`;
   return '<p class="muted" style="margin:0;font-size:13.5px">Android (Chrome): menu titik tiga, lalu <b>Instal aplikasi</b>. iPhone (Safari): tombol Bagikan, lalu <b>Tambah ke Layar Utama</b>.</p>';
 }
-function openSettings(){
-  const body=`<p class="muted" style="margin:0;font-size:13.5px">${connected()?`Tersambung ke Google Sheet. ${QUEUE.length?QUEUE.length+' perubahan menunggu dikirim.':'Semua perubahan sudah terkirim.'}`:'Isi URL aplikasi web dan kunci rahasia dari Apps Script. Langkahnya ada di PANDUAN.md.'}</p>
-  ${fld('URL aplikasi web (berakhiran /exec)',textIn('url',CFG?CFG.url:'','https://script.google.com/macros/s/.../exec','url'))}
-  ${fld('Kunci rahasia',textIn('key',CFG?CFG.key:'','Dari fungsi buatKunci','password'))}
-  ${connected()?`<div class="actions" style="margin-top:12px"><button class="btn" data-a="syncNow">${icon('swap',16)}Sinkronkan</button><button class="btn danger" data-a="disconnect">Putuskan</button></div>`:''}
-  <div class="fld"><label>Pasang di HP</label>${installHint()}</div>`;
-  openForm({title:'Sambungan',body,values:{url:CFG?CFG.url:'',key:CFG?CFG.key:''},saveLabel:'Sambungkan',save:connect});
+/* Link sambungan: alamat aplikasi + #api=<url>&key=<kunci>. Bagian sesudah # tidak pernah dikirim ke server. */
+function parseLink(t){const i=t.indexOf('#');if(i<0)return null;const q=new URLSearchParams(t.slice(i+1));return q.get('api')?{url:q.get('api').trim(),key:(q.get('key')||'').trim()}:null}
+const shareLink=()=>location.origin+location.pathname+'#'+new URLSearchParams({api:CFG.url,key:CFG.key});
+async function copyLink(){
+  try{await navigator.clipboard.writeText(shareLink());toast('Link disalin. Kirim hanya ke Hafiz atau Navira')}
+  catch(e){toast('Link tidak bisa disalin di peramban ini',true)}
 }
-async function connect(){
-  const cfg={url:F.url.trim(),key:F.key.trim()};
+function openSettings(pre){
+  pre=pre&&pre.url?pre:null;const vu=pre?pre.url:CFG?CFG.url:'',vk=pre?pre.key:CFG?CFG.key:'';
+  const body=`<p class="muted" style="margin:0;font-size:13.5px">${connected()?`Tersambung ke Google Sheet. ${QUEUE.length?QUEUE.length+' perubahan menunggu dikirim.':'Semua perubahan sudah terkirim.'}`:'Tempel link sambungan dari HP yang sudah tersambung, atau isi URL dan kunci rahasia dari Apps Script.'}</p>
+  ${fld('Link sambungan, atau URL berakhiran /exec',textIn('url',vu,'https://script.google.com/macros/s/.../exec','url'))}
+  ${fld('Kunci rahasia',textIn('key',vk,'Kosongkan kalau memakai link','password'))}
+  ${connected()?`<div class="actions" style="margin-top:12px"><button class="btn" data-a="syncNow">${icon('swap',16)}Sinkronkan</button><button class="btn danger" data-a="disconnect">Putuskan</button></div><button class="btn block" style="margin-top:8px" data-a="copyLink">${icon('users',16)}Salin link untuk HP lain</button>`:''}
+  <div class="fld"><label>Pasang di HP</label>${installHint()}</div>`;
+  openForm({title:'Sambungan',body,values:{url:vu,key:vk},saveLabel:'Sambungkan',save:()=>connect(parseLink(F.url)||{url:F.url.trim(),key:F.key.trim()})});
+}
+async function connect(cfg){
   if(!validUrl(cfg.url))return toast('URL harus dari script.google.com dan berakhiran /exec',true);
   if(!cfg.key)return toast('Isi kunci rahasia',true);
   if(QUEUE.length&&CFG&&CFG.url!==cfg.url)return toast('Kirim dulu perubahan yang antre sebelum pindah sheet',true);
@@ -677,6 +684,8 @@ async function guard(fn){try{await fn()}catch(e){toast(e.message||'Gagal menyimp
 
 /* -- Transaksi -- */
 function defWallet(nama){const w=DB.Dompet.find(x=>x.Pemilik===nama)||DB.Dompet[0];return w?w['Nama Dompet']:''}
+/* Pemasukan bersama masuk ke dompet tabungan bersama; selain itu ke dompet milik orangnya. */
+function autoWallet(){const t=F.tipe==='Pemasukan'&&F.nama==='Bersama'&&DB.Dompet.find(w=>w.Pemilik==='Bersama'&&/tabungan/i.test(w['Nama Dompet']));return t?t['Nama Dompet']:defWallet(F.nama==='Bersama'?'Hafiz':F.nama)}
 function freqTemplates(){
   const m={};DB.Transaksi.filter(t=>t.Tipe===F.tipe).forEach(t=>{const k=[t.Tipe,t.Kategori,t.Catatan,t.Nilai,t.Nama,t.Dompet].join('|');(m[k]=m[k]||{n:0,t}).n++});
   return Object.values(m).filter(x=>x.n>=2).sort((a,b)=>b.n-a.n).slice(0,4).map(x=>x.t);
@@ -684,7 +693,7 @@ function freqTemplates(){
 function openTx(id,preset){
   const t=id?DB.Transaksi.find(x=>x.ID===id):null;
   F=t?{id:t.ID,tipe:t.Tipe,nama:t.Nama,tgl:t.Tanggal,kat:t.Kategori,dompet:t.Dompet,tujuan:t['Dompet Tujuan'],nilai:t.Nilai,cat:t.Catatan}:Object.assign({id:null,tipe:'Pengeluaran',nama:S.who!=='Semua'?S.who:'Hafiz',tgl:iso(new Date()),kat:'',dompet:'',tujuan:'',nilai:0,cat:''},preset||{});
-  if(!F.dompet)F.dompet=defWallet(F.nama==='Bersama'?'Hafiz':F.nama);
+  if(!F.dompet)F.dompet=autoWallet();
   drawTx(!!t);
 }
 function catsFor(tipe){return tipe==='Tabungan'?goals().map(g=>g.nama):DB.Kategori.filter(k=>k.Tipe===tipe).map(k=>k.Kategori)}
@@ -761,8 +770,8 @@ const A={
   newTx:()=>openTx(),
   editTx:d=>openTx(d.id),
   newTransfer:()=>openTx(null,{tipe:'Transfer'}),
-  ftype:d=>{F.tipe=d.v;if(!catsFor(d.v).includes(F.kat))F.kat='';drawTx(!!F.id)},
-  pick:(d,el)=>{F[d.k]=d.v;const g=el.parentElement;g.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===el));if(d.k==='nama'&&$('#sheet-body [data-f="dompet"]')&&F.tipe!=='Transfer'&&!F.id){F.dompet=defWallet(d.v==='Bersama'?'Hafiz':d.v);$('#sheet-body [data-f="dompet"]').value=F.dompet}},
+  ftype:d=>{F.tipe=d.v;if(!catsFor(d.v).includes(F.kat))F.kat='';if(!F.id)F.dompet=autoWallet();drawTx(!!F.id)},
+  pick:(d,el)=>{F[d.k]=d.v;const g=el.parentElement;g.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===el));if(d.k==='nama'&&$('#sheet-body [data-f="dompet"]')&&F.tipe!=='Transfer'&&!F.id){F.dompet=autoWallet();$('#sheet-body [data-f="dompet"]').value=F.dompet}},
   pickcat:(d,el)=>{F.kat=d.v;el.parentElement.querySelectorAll('.cat').forEach(c=>c.classList.toggle('on',c===el))},
   tpl:d=>{const t=freqTemplates()[d.i];if(t){F.tipe=t.Tipe;F.kat=t.Kategori;F.cat=t.Catatan;F.nilai=t.Nilai;F.nama=t.Nama;F.dompet=t.Dompet;drawTx(false)}},
   today:()=>{F.tgl=iso(new Date());$('#sheet-body [data-f="tgl"]').value=F.tgl},
@@ -781,7 +790,7 @@ const A={
   theme:()=>{const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=dark?'light':'dark';try{localStorage.setItem(LS_THEME,r.dataset.theme)}catch(e){}paintTheme()},
   resetDemo:()=>{try{localStorage.removeItem(LS_KEY)}catch(e){}reload();toast('Data contoh dikembalikan')},
   reload:()=>reload(),
-  settings:openSettings,
+  settings:()=>openSettings(),copyLink,
   syncNow:async()=>{closeSheet();await refresh();if(!BAD&&!OFFLINE)toast('Data sudah terbaru')},
   disconnect:disconnect,
   install:async()=>{if(!INSTALL)return;INSTALL.prompt();await INSTALL.userChoice;INSTALL=null;closeSheet()}
@@ -808,8 +817,17 @@ addEventListener('online',()=>{OFFLINE=false;paintSync();refresh()});
 addEventListener('offline',paintSync);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh()});
 const wantsNew=new URLSearchParams(location.search).get('aksi')==='catat';
-if(wantsNew)history.replaceState(null,'',location.pathname);
-reload().then(()=>{if(wantsNew&&DB&&!$('#layer').innerHTML)openTx()});
+const LINK=parseLink(location.hash);
+addEventListener('hashchange',()=>{if(parseLink(location.hash))location.reload()});
+if(wantsNew||LINK)history.replaceState(null,'',location.pathname);
+reload().then(()=>{
+  if(LINK){
+    if(connected()&&CFG.url===LINK.url&&(!LINK.key||CFG.key===LINK.key))return;
+    /* Kalau sudah tersambung ke tempat lain, minta persetujuan dulu lewat layar Sambungan. */
+    if(!connected()&&LINK.key)return connect(LINK);
+    return openSettings(LINK);
+  }
+  if(wantsNew&&DB&&!$('#layer').innerHTML)openTx()});
 })();
 </script>
 </body>

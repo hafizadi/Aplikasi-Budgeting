@@ -81,7 +81,6 @@ function aman_(v) {
   return typeof v === 'string' && /^[=+\-@]/.test(v) ? "'" + v : v;
 }
 
-/** setFormula memakai koma; kalau spreadsheet menolaknya, ulangi dengan titik koma. */
 // Locale tertentu (termasuk Indonesia) memisahkan argumen rumus dengan titik koma.
 // Argumen rumus di sini tidak ada yang mengandung koma di dalam teks, jadi aman diganti.
 function setFormula_(range, f) {
